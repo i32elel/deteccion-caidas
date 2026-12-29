@@ -1,0 +1,17 @@
+# Datos personales, biométricos y vídeos
+data/
+logs/
+runs/
+
+# Entorno
+.venv/
+__pycache__/
+*.pyc
+.env
+
+# Modelos: solo se publican los entrenados en este proyecto
+*.pt
+*.onnx
+!models/best.pt
+!models/epi.pt
+models/ultimo_entrenamiento.json

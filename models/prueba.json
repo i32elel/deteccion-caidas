@@ -1,0 +1,14 @@
+{
+  "caidas": 9,
+  "detectadas": 8,
+  "normales": 12,
+  "falsas": 3,
+  "fallos": [
+    "urfd_adl-26_normal",
+    "urfd_adl-29_normal",
+    "urfd_adl-33_normal",
+    "urfd_fall-19_caida"
+  ],
+  "umbral": 0.7,
+  "fecha": "2026-12-24 23:53"
+}

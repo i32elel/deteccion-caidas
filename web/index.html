@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Detección de caídas y riesgos laborales</title>
+<meta name="description" content="Sistema de visión artificial que detecta caídas y riesgos laborales con cámara normal o infrarroja.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0912'/%3E%3Ccircle cx='24' cy='16' r='4' fill='%23ff8a2b'/%3E%3Cpath d='M4 22h15' stroke='%23f4efe6' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+html,body{background:#0b0912;margin:0}
+@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{--bg:#0b0912;--bg2:#13101d;--ink:#f4efe6;--mut:#aca5b5;--line:#2c273a;--hot:#ff8a2b;--pad:clamp(20px,4.4vw,64px);--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px;color-scheme:dark}
+body{color:var(--ink);font:400 17px/1.55 Archivo,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+::selection{background:var(--hot);color:var(--bg)}
+h1,h2,h3,p,ul,dl,dd,figure{margin:0;padding:0}
+ul{list-style:none}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+h1,h2{font-weight:600;font-stretch:112%;letter-spacing:-.04em;line-height:.98;text-wrap:balance}
+h1{font-size:clamp(42px,6.3vw,98px)}
+h2{font-size:clamp(36px,5vw,76px)}
+.lede{color:var(--mut);max-width:33rem;text-wrap:pretty}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 24px;border-radius:99px;border:1px solid transparent;background:var(--ink);color:var(--bg);font-weight:600;font-size:15px;text-decoration:none;cursor:pointer;transition:background .2s,color .2s,border-color .2s,transform .2s}
+.btn:hover{background:var(--hot)}
+.btn:active{transform:scale(.97)}
+.btn.sec{background:rgb(11 9 18/.5);color:var(--ink);border-color:#575066}
+.btn.sec:hover{border-color:var(--ink);background:var(--bg2)}
+.btn:disabled{opacity:.45;pointer-events:none}
+#gl,#ov{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+nav{position:fixed;z-index:20;inset:0 0 auto;display:flex;align-items:center;gap:32px;padding:14px var(--pad);transition:background .3s}
+nav.solid{background:rgb(11 9 18/.94)}
+.marca{font-weight:650;font-stretch:108%;letter-spacing:-.02em;text-decoration:none;margin-right:auto}
+nav ul{display:flex;gap:28px;font-size:15px}
+nav ul a{text-decoration:none;color:var(--mut);padding:10px 0;transition:color .2s}
+nav ul a:hover{color:var(--ink)}
+nav .btn{min-height:44px;padding:0 20px;font-size:14px}
+main{position:relative;z-index:1}
+
+/* hero */
+.hero{height:420vh;position:relative}
+.fijo{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.paso{position:absolute;left:var(--pad);bottom:clamp(36px,8vh,84px);max-width:min(47vw,740px);opacity:0;visibility:hidden}
+.paso .lede{margin:24px 0 32px}
+.paso.uno{opacity:1;visibility:visible}
+.accs{display:flex;gap:12px;flex-wrap:wrap}
+.paso h2{font-size:clamp(38px,5.4vw,84px)}
+.paso .lede:last-child{margin-bottom:0}
+.curva{position:absolute;left:var(--pad);top:clamp(92px,13vh,130px);width:min(30vw,400px);opacity:0}
+.curva svg{display:block;width:100%;overflow:visible}
+.curva p{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--mut)}
+.curva b{font-size:44px;font-weight:300;letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1}
+.curva small{display:block;font-size:13px;line-height:1.4;color:var(--mut);margin-top:10px}
+.alarma .curva b{color:var(--hot)}
+@media (prefers-reduced-motion:no-preference){.paso.uno>*{animation:sube .9s var(--ease) both}.paso.uno>:nth-child(2){animation-delay:.12s}.paso.uno>:nth-child(3){animation-delay:.24s}}
+@keyframes sube{from{opacity:0;transform:translateY(26px)}}
+
+section.op{background:var(--bg);padding:clamp(88px,12vw,168px) var(--pad)}
+.cab{display:grid;grid-template-columns:1.5fr 1fr;gap:32px 64px;align-items:end;margin-bottom:clamp(36px,5vw,64px)}
+.cab .lede{justify-self:end}
+
+/* monitor */
+#monitor{background:var(--bg2);padding-top:clamp(72px,8vw,112px)}
+.consola{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr);gap:clamp(24px,3vw,48px)}
+.escena{position:relative;aspect-ratio:4/3;background:#07060c;border-radius:14px;overflow:hidden;touch-action:pan-y}
+.escena.zona{cursor:crosshair;touch-action:none}
+.escena img{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+.escena.alerta{box-shadow:0 0 0 4px var(--hot)}
+.vacio{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:18px;padding:24px}
+.vacio p{max-width:27rem;color:var(--mut)}
+.vacio strong{display:block;color:var(--ink);font-size:22px;font-weight:600;letter-spacing:-.02em;margin-bottom:6px}
+code{font:500 .92em ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-wrap:anywhere}
+#rect{position:absolute;border:2px dashed var(--hot);background:rgb(255 138 43/.13);pointer-events:none}
+[hidden]{display:none!important}
+.mandos{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:18px}
+.seg{display:flex;border:1px solid #454054;border-radius:99px;padding:3px}
+.seg button{border:0;background:none;min-height:40px;padding:0 16px;border-radius:99px;font-size:14px;cursor:pointer;color:var(--mut);transition:color .2s,background .2s}
+.seg button:not([aria-pressed=true]):hover{color:var(--ink)}
+.seg [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.nota{font-size:14px;color:var(--mut);line-height:1.45}
+.lado{display:flex;flex-direction:column;gap:30px;min-width:0}
+.campo label,.lado h3{display:flex;justify-content:space-between;font-size:15px;font-weight:600;margin-bottom:10px;letter-spacing:-.005em}
+.fila{display:flex;gap:8px}
+input[type=text]{flex:1;min-width:0;min-height:46px;padding:0 16px;border-radius:10px;border:1px solid #454054;background:var(--bg)}
+input[type=range]{width:100%;height:28px;accent-color:var(--hot);margin:0}
+.gente li{padding:12px 0;border-top:1px solid var(--line)}
+.gente div{display:flex;justify-content:space-between;font-size:15px;font-variant-numeric:tabular-nums}
+.barra{height:6px;border-radius:9px;background:#2c273a;margin-top:8px;overflow:hidden}
+.barra i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:var(--ink);transition:transform .2s linear}
+.barra i.hot{background:var(--hot)}
+.avisos{margin-top:28px}
+.avisos h3{font-size:15px;font-weight:600;margin-bottom:10px}
+.avisos ul{max-height:390px;overflow:auto;scrollbar-width:thin;scrollbar-color:#454054 transparent}
+.avisos li{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;padding:14px 0;border-top:1px solid var(--line);font-size:15px}
+.avisos time{color:var(--mut);font-variant-numeric:tabular-nums}
+.avisos .hot{color:var(--hot);font-weight:600}
+.avisos .ac{grid-column:2;display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.avisos .ac button,.avisos .ac a{min-height:44px;padding:0 14px;display:inline-flex;align-items:center;border-radius:99px;border:1px solid #575066;background:none;font-size:14px;cursor:pointer;text-decoration:none}
+.avisos .ac :hover{border-color:var(--ink)}
+.epis{display:flex;flex-wrap:wrap;gap:8px}
+.epis button{min-height:44px;padding:0 16px;border-radius:99px;border:1px solid #575066;background:none;font-size:14px;cursor:pointer;color:var(--mut);transition:color .2s,border-color .2s}
+.epis button:not([aria-pressed=true]):hover{color:var(--ink);border-color:var(--ink)}
+.epis [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+.epis button:disabled{opacity:.45;pointer-events:none}
+.lnk{border:0;background:none;color:var(--mut);font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;margin:-12px 0;padding:0 4px}
+.lnk:hover{color:var(--ink)}
+.quienes form{margin-top:14px}
+select{min-height:46px;border-radius:10px;border:1px solid #454054;background:var(--bg);color:var(--ink);font:inherit;padding:0 10px}
+.campo label.ok{display:flex;justify-content:flex-start;gap:10px;font-weight:400;font-size:14px;line-height:1.4;color:var(--mut);margin:12px 0}
+.ok input{width:20px;height:20px;flex:none;accent-color:var(--hot);margin:0}
+#regs li{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:12px 0;margin-top:0;font-size:15px}
+#regs:not(:empty){margin-top:16px}
+#error{color:var(--hot);font-size:15px;min-height:1.5em;margin-top:12px}
+
+/* infrarrojo */
+.infra{min-height:100vh;padding:clamp(96px,13vh,140px) var(--pad) clamp(32px,6vh,64px);display:flex;flex-direction:column;justify-content:space-between;gap:48px}
+.infra h2{max-width:11ch}
+.ojos{max-width:min(46vw,600px)}
+.ojos button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid #454054;padding:20px 0;cursor:pointer;color:var(--mut);transition:color .3s}
+.ojos button:last-child{border-bottom:1px solid #454054}
+.ojos button:hover{color:var(--ink)}
+.ojos b{display:flex;justify-content:space-between;gap:16px;align-items:baseline;font-size:clamp(22px,2.3vw,32px);font-weight:600;letter-spacing:-.03em;line-height:1.15}
+.ojos b span{font-size:15px;font-weight:400;letter-spacing:0;white-space:nowrap}
+.ojos .mas{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--ease)}
+.ojos .mas>span{overflow:hidden;font-size:16px;color:var(--ink)}
+.ojos .mas>span>span{display:block;padding-top:10px;max-width:32rem}
+.ojos [aria-pressed=true]{color:var(--ink)}
+.ojos [aria-pressed=true] .mas{grid-template-rows:1fr}
+
+/* riesgos */
+#riesgos{background:var(--ink);color:#15111f}
+#riesgos .lede,#riesgos .nota{color:#5a5365}
+.suelo{display:grid;grid-template-columns:repeat(4,1fr)}
+.suelo svg{display:block;width:100%;height:auto;border-bottom:3px solid #15111f}
+.suelo div{padding:22px 28px 0 0}
+.suelo h3{font-size:22px;letter-spacing:-.025em;line-height:1.15;font-weight:650;margin-bottom:8px}
+.suelo p{font-size:16px;color:#4c4558;max-width:18rem}
+.epi{margin-top:clamp(44px,6vw,80px);display:grid;grid-template-columns:1.5fr 1fr;gap:16px 64px;padding-top:26px;border-top:1px solid #c9c1b4}
+.epi strong{font-size:22px;letter-spacing:-.025em;line-height:1.2;font-weight:650}
+
+.otros{margin-top:clamp(44px,6vw,80px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:28px 32px}
+.otros dt{font-weight:650;font-size:18px;letter-spacing:-.02em;margin-bottom:6px}
+.otros dd{font-size:16px;color:#4c4558}
+
+/* modelo */
+.modelo{display:grid;grid-template-columns:1.5fr 1fr;gap:56px 64px;align-items:start}
+.metas{display:grid;gap:34px}
+.metas dt{display:flex;justify-content:space-between;align-items:baseline;font-size:17px}
+.metas dt span{white-space:nowrap;font-size:clamp(44px,5vw,72px);font-weight:300;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+.metas dt span small{font-size:.38em;color:var(--mut);letter-spacing:0;font-weight:400}
+.metas .barra{height:10px;margin-top:14px}
+.verdad{font-size:clamp(20px,1.8vw,25px);line-height:1.4;letter-spacing:-.015em;margin-bottom:28px;text-wrap:pretty}
+.modelo .nota{margin-top:16px}
+footer{position:relative;z-index:1;background:var(--bg);border-top:1px solid var(--line);padding:32px var(--pad) max(32px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;gap:12px 40px;flex-wrap:wrap;color:var(--mut);font-size:15px}
+
+@media(max-width:860px){
+ nav ul{display:none}
+ .paso{right:var(--pad);max-width:none;bottom:32px}
+ .paso .lede{margin:16px 0 22px;font-size:16px}
+ .curva{left:var(--pad);right:var(--pad);width:auto;top:74px}
+ .curva svg{height:64px}.curva b{font-size:34px}.curva small{display:none}
+ .cab,.consola,.epi,.modelo{grid-template-columns:minmax(0,1fr)}
+ .cab .lede{justify-self:start}
+ .infra{min-height:135vh}
+ .ojos{max-width:none;background:rgb(11 9 18/.86);margin:0 calc(var(--pad)*-1);padding:0 var(--pad)}
+ .suelo{grid-template-columns:1fr 1fr;gap:44px 0}
+ .suelo div{padding-right:16px}.suelo h3{font-size:19px}
+ .seg{width:100%}.seg button{flex:1;padding:0 6px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas><canvas id="ov" aria-hidden="true"></canvas>
+<nav id="nav"><a class="marca" href="#inicio">Detección de caídas</a>
+<ul><li><a href="#monitor">Monitor</a></li><li><a href="#infrarrojo">Infrarrojo</a></li><li><a href="#riesgos">Riesgos laborales</a></li><li><a href="#modelo">Modelo</a></li></ul>
+<a class="btn" href="#monitor">Abrir monitor</a></nav>
+
+<main>
+<div class="hero" id="inicio"><div class="fijo">
+  <div class="paso uno"><h1>Si alguien cae,<br>alguien lo sabe.</h1>
+    <p class="lede">Una cámara normal o infrarroja sigue el movimiento de cada persona y avisa cuando detecta una caída. En el trabajo, también vigila posturas y zonas de riesgo.</p>
+    <div class="accs"><a class="btn" href="#monitor">Abrir monitor</a><a class="btn sec" href="#paso2">Ver una caída</a></div></div>
+  <div class="paso"><h2>Diecisiete puntos por persona.</h2><p class="lede">De cada persona se sigue el esqueleto: hombros, caderas, rodillas, tobillos. La caída se decide solo con eso; la cara sirve para saber quién es.</p></div>
+  <div class="paso"><h2>Dos segundos de movimiento.</h2><p class="lede">La red lee los últimos 30 fotogramas juntos, porque una caída es un movimiento y no una postura.</p></div>
+  <div class="paso"><h2 id="finT">Aviso.</h2><p class="lede" id="finP"></p></div>
+  <div class="curva" aria-hidden="true"><p><span>Probabilidad de caída</span><b id="pv">0,00</b></p>
+    <svg viewBox="0 0 400 110" preserveAspectRatio="none"><line x1="0" x2="400" id="um" stroke="#ff8a2b" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/><path id="tr" fill="none" stroke="#f4efe6" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>
+    <small>Persona animada por ordenador. La curva es la respuesta real del modelo; la línea discontinua, el umbral de aviso.</small></div>
+  </div><i id="paso2" style="position:absolute;top:92vh"></i></div>
+
+<section class="op" id="monitor">
+  <div class="cab"><h2>El monitor, en directo</h2><p class="lede">Conectado al detector de este ordenador. El vídeo no sale de aquí y la cámara solo se enciende cuando tú lo pides.</p></div>
+  <div class="consola"><div>
+    <div class="escena" id="escena"><img id="video" alt="Vídeo de la cámara con los esqueletos detectados" hidden draggable="false"><div id="rect" hidden></div>
+      <div class="vacio" id="vacio"><p id="vacioT"><strong>Cámara apagada</strong>Al encenderla verás aquí a cada persona con su esqueleto.</p><button class="btn" id="on">Encender cámara</button></div></div>
+    <div class="mandos"><div class="seg" id="vistas" role="group" aria-label="Tipo de imagen"><button data-v="visible" aria-pressed="true">Visible</button><button data-v="infrarrojo" aria-pressed="false">Infrarrojo</button><button data-v="termico" aria-pressed="false">Falso térmico</button></div>
+      <button class="btn sec" id="zona" disabled>Marcar zona</button><button class="btn sec" id="off" hidden>Apagar</button><span class="nota" id="info"></span></div>
+    <p id="error" role="alert"></p>
+    <p class="nota" id="vistaNota"></p>
+    <div class="avisos"><h3>Avisos</h3><ul id="avisos"><li class="nota" style="display:block">Sin avisos en esta sesión.</li></ul></div></div>
+  <div class="lado">
+    <form class="campo" id="fuenteF"><label for="fuente">Cámara</label><div class="fila"><input type="text" id="fuente" value="0" autocomplete="off" spellcheck="false" aria-describedby="fn"><button class="btn sec">Conectar</button></div><p class="nota" id="fn" style="margin-top:8px">0 es la del portátil. Para una infrarroja: 1, 2… si es USB, o su dirección <code>rtsp://</code> si es IP.</p></form>
+    <div class="campo"><label for="umbral">Umbral de aviso <span id="uv">0,70</span></label><input type="range" id="umbral" min=".3" max=".95" step=".05" value=".7"><p class="nota">Más bajo detecta más caídas y da más falsas alarmas.</p></div>
+    <div class="campo"><h3 id="eh">Protección obligatoria</h3><div class="epis" id="epis" role="group" aria-labelledby="eh"><button data-e="casco">Casco</button><button data-e="chaleco">Chaleco</button><button data-e="guantes">Guantes</button><button data-e="botas">Botas</button><button data-e="gafas">Gafas</button></div><p class="nota" id="epiN" style="margin-top:10px">Elige lo que exige este puesto. Avisa si falta durante 3 segundos.</p></div>
+    <div class="campo"><h3 id="xh">Vigilar también</h3><div class="epis" id="extras" role="group" aria-labelledby="xh"><button data-x="fuego">Fuego y humo</button><button data-x="carretilla">Carretillas</button><button data-x="movil">Uso del móvil</button></div></div>
+    <div class="gente"><h3>Personas en imagen</h3><ul id="gente"><li class="nota">Nadie por ahora.</li></ul></div>
+    <div class="campo quienes"><h3>Identificar por la cara <button class="lnk" id="recon" aria-pressed="false">Activar</button></h3>
+      <p class="nota" id="qN"></p>
+      <form id="alta" hidden><div class="fila"><select id="altaId" aria-label="Persona sin registrar"></select><input type="text" id="altaNom" maxlength="40" placeholder="Nombre" aria-label="Nombre" autocomplete="off" required></div>
+        <label class="ok"><input type="checkbox" id="altaOk" required> Esta persona da permiso para guardar los datos de su cara en este ordenador.</label><button class="btn sec">Registrar</button></form>
+      <ul id="regs"></ul></div>
+  </div></div>
+</section>
+
+<section class="infra" id="infrarrojo"><h2>También cuando no hay luz</h2>
+  <div class="ojos" id="ojos">
+    <button data-m="1" aria-pressed="false"><b>Cámara normal <span>400–700 nm</span></b><span class="mas"><span><span>La webcam del portátil. Es la que ya funciona hoy, pero a oscuras deja de ver a la persona.</span></span></span></button>
+    <button data-m="2" aria-pressed="false"><b>Infrarrojo cercano <span>850–940 nm</span></b><span class="mas"><span><span>Ilumina con LED que el ojo casi no percibe y ve en oscuridad total. El sistema ya convierte toda imagen a gris con contraste, así que se conecta sin cambiar código. <i id="irR" style="font-style:normal">Falta probarlo con la cámara real.</i></span></span></span></button>
+    <button data-m="0" aria-pressed="true"><b>Térmica <span>8–14 µm</span></b><span class="mas"><span><span>Capta el calor del cuerpo, sin luz y sin rasgos de la cara. El modelo de esqueleto se entrenó con fotos normales: antes de usarla hay que medir cuánto acierta con imagen térmica.</span></span></span></button>
+  </div></section>
+
+<section class="op" id="riesgos">
+  <div class="cab"><h2>Riesgos laborales, antes del accidente</h2><p class="lede">Reglas sobre el esqueleto y modelos que reconocen objetos, fuego y equipo de protección.</p></div>
+  <div class="suelo" id="suelo"></div>
+  <dl class="otros"><div><dt>Fuego y humo</dt><dd id="fuR">Un modelo entrenado con fotos de incendios vigila toda la imagen.</dd></div><div><dt>Carretilla cerca</dt><dd>Avisa si alguien a pie está junto a una carretilla. El conductor no cuenta.</dd></div><div><dt>Uso del móvil</dt><dd>Un teléfono en la mano durante 4 segundos.</dd></div><div><dt>Correr</dt><dd>Más de 1,5 alturas de cuerpo por segundo.</dd></div><div><dt>De rodillas o en cuclillas</dt><dd>Más de 30 segundos seguidos: carga para las rodillas.</dd></div></dl>
+  <div class="epi"><strong id="epiT">Casco, chaleco, guantes, botas y gafas</strong><p class="nota"><span id="epiR">Un segundo modelo, entrenado con fotos de obra, comprueba el equipo que tú marques como obligatorio.</span> Necesita imagen en color: con infrarrojo no está probado. La inclinación del tronco se mide en 2D: coloca la cámara de lado al puesto. Es una ayuda y no sustituye una evaluación de riesgos.</p></div>
+</section>
+
+<section class="op" id="modelo"><div class="modelo">
+  <div><h2 id="mt">Aprende cada noche</h2></div>
+  <div><p class="verdad" id="verdad">Conecta el servidor para ver los datos reales del entrenamiento.</p><button class="btn" id="entrenar" disabled>Entrenar ahora</button><p class="nota" id="entN">Entrenamiento automático cada día a las 03:00.</p></div>
+  <dl class="metas" style="grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">
+    <div><dt>Caídas grabadas por ti <span id="nc">–</span></dt><dd class="barra"><i class="hot" id="bc"></i></dd></div>
+    <div><dt>Movimientos normales grabados por ti <span id="nn">–</span></dt><dd class="barra"><i id="bn"></i></dd></div></dl>
+</div></section>
+</main>
+<footer><span>Trabajo de Fin de Grado</span><span>YOLO26 pose + red GRU, en local</span></footer>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],lerp=(a,b,t)=>a+(b-a)*t,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},es=(x,n=2)=>x.toFixed(n).replace('.',',');
+const quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- figuras de riesgos ---------- */
+{const F=(p,extra='')=>{const l=(...i)=>`<polyline points="${i.map(k=>p[k].join()).join(' ')}"/>`;
+ return `<svg viewBox="0 0 300 300" aria-hidden="true"><g fill="none" stroke="#15111f" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">${l('c','p')}${l('c','e','m')}${l('p','k','t','f')}${l('p','k2','t2','f2')}</g><circle cx="${p.h[0]}" cy="${p.h[1]}" r="19" fill="#15111f"/>${extra}</svg>`},
+ a='fill="none" stroke="#d2560a" stroke-width="4" stroke-linecap="round"';
+ const R=[
+ ['Tronco inclinado','Más de 60° durante 4 segundos: riesgo para la espalda.',F({h:[238,137],c:[206,142],p:[122,160],e:[207,196],m:[214,244],k:[130,228],t:[118,291],f:[142,291],k2:[112,228],t2:[96,291],f2:[120,291]},`<path d="M122 160V62" ${a} stroke-dasharray="2 10"/><path d="M122 84A76 76 0 0 1 196 144" ${a}/>`)],
+ ['Manos en alto','Por encima de la cabeza durante 5 segundos: sobrecarga de hombros.',F({h:[142,92],c:[138,126],p:[136,198],e:[172,86],m:[176,34],k:[146,246],t:[142,291],f:[166,291],k2:[126,246],t2:[116,291],f2:[140,291]},`<path d="M84 72H226" ${a} stroke-dasharray="2 10"/>`)],
+ ['Persona inmóvil','Tumbada y sin moverse durante 10 segundos: posible pérdida de conocimiento.',F({h:[246,270],c:[212,278],p:[132,280],e:[190,289],m:[232,291],k:[84,276],t:[36,284],f:[30,264],k2:[86,287],t2:[38,290],f2:[32,272]},`<path d="M150 236a54 54 0 0 1 90-14" ${a} stroke-dasharray="2 10"/>`)],
+ ['Zona restringida','Pies dentro del área que tú dibujas sobre el vídeo del monitor.',F({h:[150,92],c:[146,126],p:[142,198],e:[164,160],m:[182,194],k:[162,242],t:[170,291],f:[194,291],k2:[132,244],t2:[106,286],f2:[126,293]},`<path d="M82 293V56H262V293" ${a} stroke-dasharray="2 10"/>`)]];
+ $('#suelo').innerHTML=R.map(r=>`<article>${r[2]}<div><h3>${r[0]}</h3><p>${r[1]}</p></div></article>`).join('')}
+
+/* ---------- cuerpo térmico (WebGL2) ---------- */
+const VS=`#version 300 es
+precision highp float;
+layout(location=0)in vec4 a;layout(location=1)in vec4 n;layout(location=2)in vec4 r;
+uniform vec3 J[17];uniform mat4 VP;uniform vec3 eye;uniform float t,px,amp;uniform vec2 m,res;uniform vec3 modo;
+out vec3 col;
+vec3 iron(float h){h=clamp(h,0.,1.);vec3 c=mix(vec3(.055,.043,.10),vec3(.25,.07,.42),smoothstep(0.,.28,h));c=mix(c,vec3(.74,.13,.38),smoothstep(.22,.52,h));c=mix(c,vec3(1.,.47,.12),smoothstep(.48,.72,h));c=mix(c,vec3(1.,.82,.42),smoothstep(.70,.88,h));return mix(c,vec3(1.,.97,.87),smoothstep(.86,1.,h));}
+void main(){
+ vec3 p,N;float heat,f=1.,lum;float s=1.;
+ if(a.x<0.){ // suelo
+  p=n.xyz;N=vec3(0,1,0);float d=9.;for(int i=0;i<17;i++){vec3 q=J[i]-p;d=min(d,length(q));}
+  float w=exp(-d*d*9.);heat=.07+.62*w;lum=.05+.10*w;s=.55+.7*w;float e=length(p.xz-J[0].xz);s*=smoothstep(3.6,1.2,e);
+ }else{
+  vec3 A=J[int(a.x)],B=J[int(a.y)],D=B-A;float L=length(D);D=L>.001?D/L:vec3(0,1,0);
+  N=n.xyz;if(n.w<.5&&L>.001)N=normalize(N-D*dot(N,D));
+  float k=n.w<.5?a.z:step(.5,a.z);float R=mix(r.x,r.y,k);
+  if(int(a.x)==2){vec3 up=normalize(J[2]-J[1]);R*=1.+.26*pow(abs(dot(N,up)),2.);}
+  p=mix(A,B,k)+N*R;
+  p+=N*.006*sin(t*1.7+r.w*40.)*(1.+amp);
+  heat=a.w;
+  if(r.w>.955){float l=fract(t*.16*(.6+r.z)+r.z*7.);p+=N*.03*l+vec3(sin(t+r.z*30.)*.05*l,l*l*.55,0.);s=.8*(1.-l);heat*=1.-.75*l;}
+  f=dot(N,normalize(eye-p));
+  lum=max(dot(N,normalize(vec3(-.5,.8,.6))),0.);
+ }
+ vec4 c=VP*vec4(p,1.);
+ vec2 sp=c.xy/c.w,dm=(sp-m)*vec2(res.x/res.y,1.);float g=exp(-dot(dm,dm)*26.);
+ if(a.x>=0.){sp+=normalize(dm+1e-4)/vec2(res.x/res.y,1.)*g*.045*r.z;c.xy=sp*c.w;}
+ float h=a.x<0.?heat:heat*(.30+.72*pow(max(f,0.),.75))+.05*(r.z-.5)+g*.16;
+ vec3 T=iron(h);
+ float vis=a.x<0.?lum*.5:.045+.20*lum;vec3 V=vec3(.80,.85,1.)*vis;
+ float ni=a.x<0.?.05+heat*.12:.16+.78*pow(max(f,0.),1.4);vec3 I=vec3(.93,.96,1.)*ni;
+ col=T*modo.x+V*modo.y+I*modo.z;
+ if(a.x>=0.&&f<-.05)s=0.;
+ gl_Position=s<=.01?vec4(2.,2.,2.,1.):c;gl_PointSize=max(px*s/c.w,1.);
+}`,FS=`#version 300 es
+precision mediump float;in vec3 col;out vec4 o;void main(){vec2 q=gl_PointCoord-.5;if(dot(q,q)>.25)discard;o=vec4(col,1.);}`;
+
+let D=null,G=null;
+function crearGL(){
+ const cv=$('#gl'),gl=cv.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});if(!gl)return null;
+ const sh=(k,s)=>{const o=gl.createShader(k);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o};
+ const P=gl.createProgram();gl.attachShader(P,sh(gl.VERTEX_SHADER,VS));gl.attachShader(P,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(P);gl.useProgram(P);
+ // articulación A, B, radio A, radio B, calor
+ const H=[[3,9,.098,.092,.98],[4,10,.098,.092,.98],[1,0,.150,.140,1.0],[3,4,.072,.072,.95],[9,10,.105,.105,.92],[1,2,.056,.052,1.05],[2,2,.098,.098,1.08],
+ [3,5,.056,.043,.84],[4,6,.056,.043,.84],[5,7,.043,.029,.72],[6,8,.043,.029,.72],[7,7,.043,.043,.62],[8,8,.043,.043,.62],
+ [9,11,.088,.058,.84],[10,12,.088,.058,.84],[11,13,.058,.036,.70],[12,14,.058,.036,.70],[13,15,.042,.034,.52],[14,16,.042,.034,.52]];
+ const lon=[.5,.5,.5,.38,.2,.18,.42,.29,.29,.26,.26,.1,.1,.43,.43,.42,.42,.17,.17],peso=H.map((h,i)=>(h[2]+h[3])*(lon[i]+h[2])),tot=peso.reduce((a,b)=>a+b);
+ const n=innerWidth<860?34000:76000,A=[],N=[],R=[];
+ H.forEach((h,i)=>{for(let k=0,c=n*peso[i]/tot;k<c;k++){const z=Math.random()*2-1,q=Math.random()*6.2832,s=Math.sqrt(1-z*z),tapa=h[0]==h[1]||Math.random()<h[2]/(lon[i]+h[2])*.7;
+  A.push(h[0],h[1],Math.random(),h[4]);N.push(s*Math.cos(q),s*Math.sin(q),z,tapa?1:0);R.push(h[2],h[3],Math.random(),Math.random())}});
+ for(let x=-4.6;x<4.6;x+=.075)for(let z=-3;z<2.2;z+=.075){A.push(-1,0,0,0);N.push(x,0,z,0);R.push(0,0,Math.random(),0)}
+ [A,N,R].forEach((d,i)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,0,0)});
+ gl.enable(gl.DEPTH_TEST);gl.clearColor(11/255,9/255,18/255,1);
+ const U={};['J','VP','eye','t','px','amp','m','res','modo'].forEach(k=>U[k]=gl.getUniformLocation(P,k));
+ return{gl,cv,U,n:A.length/4}}
+
+function camara(asp,dist,yaw,alt,tx,ty,ox,oy){ // devuelve VP y posición del ojo
+ const f=1/Math.tan(15*Math.PI/180),ex=tx+Math.sin(yaw)*dist,ez=Math.cos(yaw)*dist,ey=ty+alt;
+ let z=[ex-tx,ey-ty,ez],l=Math.hypot(...z);z=z.map(v=>v/l);let x=[z[2],0,-z[0]];l=Math.hypot(...x);x=x.map(v=>v/l);
+ const y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]],e=[ex,ey,ez],dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const V=[x,y,z].map(r=>[...r,-dt(r,e)]),nr=.1,fr=40,a=(fr+nr)/(nr-fr),b=2*fr*nr/(nr-fr);
+ const M=[V[0].map((v,i)=>v*f/asp-ox*V[2][i]),V[1].map((v,i)=>v*f-oy*V[2][i]),V[2].map((v,i)=>a*v+(i==3?b:0)),V[2].map(v=>-v)];
+ const o=new Float32Array(16);for(let r=0;r<4;r++)for(let c=0;c<4;c++)o[c*4+r]=M[r][c];return{vp:o,eye:e,M}}
+
+const pos=(f)=>{f=cl(f,0,D.frames.length-1);const i=Math.floor(f),u=f-i,a=D.frames[i],b=D.frames[Math.min(i+1,D.frames.length-1)];return a.map((p,k)=>p.map((v,c)=>lerp(v,b[k][c],u)))};
+let W,Hh,dpr,mx=9,my=9,tmx=9,tmy=9,modo=[1,0,0],modoT=0,t0=performance.now(),sc=0,ultS=-1;
+const ov=$('#ov'),cx=ov.getContext('2d'),hero=$('.hero'),infra=$('.infra'),pasos=$$('.paso'),curva=$('.curva');
+function talla(){W=innerWidth;Hh=innerHeight;dpr=Math.min(devicePixelRatio||1,2);[$('#gl'),ov].forEach(c=>{c.width=W*dpr;c.height=Hh*dpr});}
+addEventListener('resize',talla);talla();
+if(matchMedia('(hover:hover)').matches)addEventListener('pointermove',e=>{tmx=e.clientX/W*2-1;tmy=1-e.clientY/Hh*2;if(mx>5){mx=tmx;my=tmy}});
+
+function textos(s){ // qué texto toca y curva
+ const lim=[[-1,-.5,.07,.13],[.17,.22,.34,.39],[.42,.47,.62,.67],[.74,.79,2,3]];
+ pasos.forEach((p,i)=>{const l=lim[i],o=sm(l[0],l[1],s)*(1-sm(l[2],l[3],s));p.style.opacity=o;p.style.visibility=o<.01?'hidden':'visible';if(i)p.style.transform=`translateY(${(1-sm(l[0],l[1],s))*28}px)`});
+ curva.style.opacity=sm(.2,.27,s)}
+function trazo(f){let d='';const n=D.frames.length-1,Y=p=>104-p*98;for(let i=D.ventana-1;i<=Math.min(f,n);i++)d+=(d?'L':'M')+((i-D.ventana+1)/(n-D.ventana+1)*400).toFixed(1)+' '+Y(D.prob[i]).toFixed(1);$('#tr').setAttribute('d',d);
+ const u=Y(D.umbral);$('#um').setAttribute('y1',u);$('#um').setAttribute('y2',u);$('#pv').textContent=es(D.prob[cl(Math.floor(f),D.ventana-1,n)]);
+ document.body.classList.toggle('alarma',D.alarma!=null&&f>=D.alarma)}
+
+const LIN=[[3,4],[3,5],[5,7],[4,6],[6,8],[3,9],[4,10],[9,10],[9,11],[11,13],[10,12],[12,14]],PT=[2,3,4,5,6,7,8,9,10,11,12,13,14];
+function cuadro(now){
+ requestAnimationFrame(cuadro);if(!D)return;
+ const rh=hero.getBoundingClientRect(),ri=infra.getBoundingClientRect(),enH=rh.bottom>0,enI=ri.top<Hh&&ri.bottom>0;
+ $('#nav').classList.toggle('solid',!enH||rh.top<-rh.height+Hh*1.02);
+ if(!enH&&!enI)return;
+ const t=(now-t0)/1000,mov=W<860,s0=cl(-rh.top/(rh.height-Hh));sc=quieto?s0:lerp(sc,s0,.14);
+ let f,c,skel=0,amp=0;
+ mx=lerp(mx,tmx,.1);my=lerp(my,tmy,.1);const gx=Math.abs(mx)<2?mx:0,asp=W/Hh;
+ if(enH){
+  const intro=quieto||s0>.01?1:cl(t/2);if(quieto||s0>.01)t0=Math.min(t0,now-2000);
+  f=sc<.004?lerp(0,27,1-Math.pow(1-intro,1.6)):sc<.4?lerp(27,37,cl((sc-.08)/.32)):sc<.64?lerp(37,54,(sc-.4)/.24):lerp(54,D.frames.length-1,cl((sc-.64)/.26));
+  const k=sm(40,58,f);skel=sm(.14,.22,sc);amp=k;
+  c=mov?camara(asp,lerp(7.6,10.4,k),lerp(-.1,.22,k)+gx*.05,lerp(.25,1.5,k),lerp(0,.62,sm(36,45,f)),lerp(.75,.45,k),0,lerp(.17,.14,k))
+       :camara(asp,lerp(5.0,5.5,k)*Math.max(1,1.45/asp),lerp(-.12,.34,k)+gx*.07,lerp(.12,1.5,k),lerp(0,.62,k),lerp(.92,.55,k),lerp(.40,.36,k),lerp(-.02,.0,k));
+  textos(sc);if(Math.abs(sc-ultS)>1e-4){trazo(f);ultS=sc}
+  modoT=0;
+ }else{
+  f=quieto?27:(t*9)%36;c=mov?camara(asp,8.6,-.15,.3,0,.8,0,-.16):camara(asp,4.9,-.2+gx*.09,.2,0,.9,.44,-.02);modoT=+$('#ojos [aria-pressed=true]').dataset.m}
+ modo=modo.map((v,i)=>lerp(v,i==modoT?1:0,enH?1:.09));
+ let J=pos(f);if(!enH){const x=J[0][0];J=J.map(p=>[p[0]-x,p[1],p[2]])}
+ if(!quieto){const b=Math.sin(t*1.5)*.006;[1,2,3,4,5,6].forEach(i=>J[i][1]+=b)}
+ if(G){const{gl,U}=G;gl.viewport(0,0,W*dpr,Hh*dpr);gl.clear(16640);gl.uniform3fv(U.J,new Float32Array(J.flat()));gl.uniformMatrix4fv(U.VP,false,c.vp);gl.uniform3fv(U.eye,c.eye);gl.uniform1f(U.t,quieto?0:t);gl.uniform1f(U.px,Hh*dpr*(mov?.034:.0235));gl.uniform1f(U.amp,amp);gl.uniform2f(U.m,mx,my);gl.uniform2f(U.res,W,Hh);gl.uniform3fv(U.modo,modo);gl.drawArrays(gl.POINTS,0,G.n)}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,Hh);
+ if(!G)skel=1;
+ if(skel>.01){const Q=J.map(p=>{const v=[...p,1],r=c.M.map(m=>m[0]*v[0]+m[1]*v[1]+m[2]*v[2]+m[3]);return[(r[0]/r[3]*.5+.5)*W,(.5-r[1]/r[3]*.5)*Hh]}),al=D.alarma!=null&&f>=D.alarma&&enH;
+  cx.globalAlpha=skel;cx.strokeStyle='#fff';cx.fillStyle='#fff';cx.lineWidth=2;cx.beginPath();LIN.forEach(([a,b])=>{cx.moveTo(...Q[a]);cx.lineTo(...Q[b])});cx.stroke();
+  PT.forEach(i=>{cx.beginPath();cx.arc(...Q[i],4,0,7);cx.fill()});
+  const xs=Q.map(q=>q[0]),ys=Q.map(q=>q[1]),m=mov?16:30,x=Math.min(...xs)-m,y=Math.min(...ys)-m,w=Math.max(...xs)+m-x,h=Math.max(...ys)+m-y;
+  cx.strokeStyle=al?'#ff8a2b':'rgba(244,239,230,.55)';cx.lineWidth=al?4:1.5;cx.strokeRect(x,y,w,h);cx.globalAlpha=1}
+}
+fetch('demo.json').then(r=>r.json()).then(d=>{D=d;try{G=crearGL()}catch(e){console.error(e)}
+ const seg=d.alarma==null?null:(d.alarma-d.impacto)/d.fps;
+ if(seg==null){$('#finT').textContent='Sin aviso, todavía.';$('#finP').textContent=`En esta caída el modelo actual llega a ${es(Math.max(...d.prob.filter(p=>p!=null)))} y no supera el umbral de ${es(d.umbral)}. Le faltan caídas reales con las que aprender.`}
+ else{$('#finT').textContent=seg<=0?'Aviso antes de tocar el suelo.':`Aviso ${es(seg,1)} segundos después.`;$('#finP').textContent='Cuando la probabilidad se mantiene sobre el umbral, el monitor avisa y guarda una foto. Tú confirmas o descartas, y esa respuesta sirve para entrenar.'}
+ t0=performance.now();trazo(27);requestAnimationFrame(cuadro)}).catch(e=>console.error('No se pudo cargar la animación',e));
+$('#ojos').onclick=e=>{const b=e.target.closest('button');if(b)$$('#ojos button').forEach(x=>x.setAttribute('aria-pressed',x==b))};
+
+/* ---------- monitor ---------- */
+let E=null,conVideo=false,dibuja=null,marcando=false,ultAv='';
+const post=async(r,d={})=>{$('#error').textContent='';try{const x=await fetch('/api/'+r,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}),j=await x.json();if(!x.ok)throw Error(j.error);pinta(j);return true}catch(e){$('#error').textContent=e instanceof TypeError?'No hay conexión con el servidor.':e.message;return false}};
+const nota={visible:'',infrarrojo:'Así ve la IA cualquier cámara: en gris y con el contraste reforzado.',termico:'Colores aplicados sobre la imagen en gris. No mide temperatura: para eso hace falta una cámara térmica.'};
+const nombres={postura:'tronco inclinado',brazos:'manos en alto',inmovil:'inmóvil',zona:'zona restringida',casco:'sin casco',chaleco:'sin chaleco',guantes:'sin guantes',botas:'sin botas',gafas:'sin gafas',correr:'corriendo',cuclillas:'en cuclillas',movil:'usando el móvil',carretilla:'cerca de una carretilla'};
+let ultId='';
+const quien=(q,n)=>{if(!q)return `Persona ${n}`;const i=(E.identidades||[]).find(x=>x.id==q);return i&&i.nombre?`${i.nombre} (${q})`:q[0]=='P'?`${q} (borrada)`:`Persona ${q}`};
+const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
+function pinta(e){E=e;const on=e.estado=='activa',car=e.estado=='cargando';
+ if(on&&!conVideo){$('#video').src='/api/video?'+Date.now();conVideo=true}
+ if(!on&&conVideo){$('#video').removeAttribute('src');conVideo=false}
+ $('#video').hidden=!on;$('#vacio').hidden=on;$('#off').hidden=!(on||car);$('#on').hidden=car;$('#on').disabled=false;$('#zona').disabled=!on;
+ if(!on){const p=$('#vacioT'),[a,b]=car?['Preparando la cámara','La primera vez tarda unos segundos en cargar los modelos.']:e.estado=='error'?['La cámara no responde',e.error+'. Comprueba que no la usa otro programa.']:['Cámara apagada','Al encenderla verás aquí a cada persona con su esqueleto.'];p.replaceChildren(el('strong','',a),b)}
+ if(on&&e.tam)$('#escena').style.aspectRatio=e.tam.join('/');
+ $('#escena').classList.toggle('alerta',e.personas.some(p=>p.alarma)||(e.escena||[]).length>0);
+ $('#info').textContent=on?`${es(e.fps,0)} fps, imagen ${e.senal=='monocroma'?'sin color (compatible con infrarrojo)':'en color'}`:'';
+ $$('#vistas button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==e.vista));$('#vistaNota').textContent=nota[e.vista];
+ if(document.activeElement!=$('#umbral')){$('#umbral').value=e.umbral;$('#uv').textContent=es(e.umbral)}
+ if(!dibuja){const z=e.zona;$('#rect').hidden=!z||!on;if(z)caja(z);$('#zona').textContent=marcando?'Arrastra sobre el vídeo':z?'Quitar zona':'Marcar zona'}
+ $$('#extras button').forEach(b=>b.setAttribute('aria-pressed',(e.extra||[]).includes(b.dataset.x)));
+ $$('#epis button').forEach(b=>b.setAttribute('aria-pressed',(e.exigido||[]).includes(b.dataset.e)));
+ const ki=JSON.stringify([e.identidades,e.reconocer]);
+ if(ki!=ultId){ultId=ki;const ids=e.identidades||[],sin=ids.filter(i=>!i.nombre),reg=ids.filter(i=>i.nombre),sel=$('#altaId').value;
+  $('#recon').textContent=e.reconocer?'Desactivar':'Activar';$('#recon').setAttribute('aria-pressed',!!e.reconocer);
+  $('#qN').textContent=e.reconocer?'Quien no esté registrado recibe un ID temporal (T1, T2…) que se borra al apagar la cámara.':'Desactivado: cada persona lleva un número que cambia si sale de la imagen.';
+  $('#alta').hidden=!sin.length||!e.reconocer;$('#altaId').replaceChildren(...sin.map(i=>{const o=el('option','',i.id);o.value=i.id;return o}));if(sin.some(i=>i.id==sel))$('#altaId').value=sel;
+  $('#regs').replaceChildren(...reg.map(i=>{const l=el('li'),b=el('button','lnk','Borrar');b.setAttribute('aria-label','Borrar a '+i.nombre);b.onclick=()=>post('persona',{accion:'borrar',id:i.id});l.append(el('span','',`${i.nombre} (${i.id})`),b);return l}))}
+ const g=$('#gente');g.replaceChildren(...(e.personas.length?e.personas.map(p=>{const l=el('li'),d=el('div'),b=el('div','barra'),i=el('i',p.alarma?'hot':'');d.append(el('span','',quien(p.quien,p.id)+(p.riesgos.length?': '+p.riesgos.map(r=>nombres[r]).join(', '):p.parcial?' (cuerpo cortado)':'')),el('span','',p.prob==null?'midiendo':es(p.prob)));i.style.transform=`scaleX(${p.prob||0})`;b.append(i);l.append(d,b);return l}):[el('li','nota','Nadie por ahora.')]));
+ const k=e.eventos.map(v=>v.n+(v.etiqueta||'')).join()+JSON.stringify(e.identidades);if(k!=ultAv){ultAv=k;const u=$('#avisos');u.replaceChildren(...e.eventos.map(v=>{const l=el('li');l.append(el('time','',v.hora),el('span',['caida','fuego','humo'].includes(v.tipo)?'hot':'',v.persona==null?v.texto:`${v.texto}: ${quien(v.quien,v.persona)}`));
+  if(v.foto){const a=el('div','ac');if(v.tipo!='caida');else if(v.etiqueta)a.append(el('span','nota',v.etiqueta=='caida'?'Guardada como caída real':'Guardada como falsa alarma'));else[['caida','Es una caída'],['falsa','Falsa alarma']].forEach(([q,tx])=>{const b=el('button','',tx);b.onclick=async()=>{if(await post('etiqueta',{n:v.n,etiqueta:q}))modelo()};a.append(b)});const f=el('a','','Ver foto');f.href='/api/foto/'+v.foto;f.target='_blank';a.append(f);l.append(a)}return l}));if(!e.eventos.length){const l=el('li','nota','Sin avisos en esta sesión.');l.style.display='block';u.append(l)}}
+}
+const caja=z=>Object.assign($('#rect').style,{left:z[0]*100+'%',top:z[1]*100+'%',width:(z[2]-z[0])*100+'%',height:(z[3]-z[1])*100+'%'});
+const enciende=()=>post('camara',{accion:'iniciar',fuente:$('#fuente').value});
+$('#on').onclick=enciende;$('#fuenteF').onsubmit=e=>{e.preventDefault();enciende()};$('#off').onclick=()=>post('camara',{accion:'parar'});
+$('#vistas').onclick=e=>{const v=e.target.dataset.v;if(v)post('ajustes',{vista:v})};
+$('#umbral').oninput=e=>$('#uv').textContent=es(+e.target.value);$('#umbral').onchange=e=>{post('ajustes',{umbral:+e.target.value});e.target.blur()};
+$('#extras').onclick=e=>{const k=e.target.dataset.x;if(k&&E)post('ajustes',{extra:E.extra.includes(k)?E.extra.filter(x=>x!=k):[...E.extra,k]})};
+$('#recon').onclick=()=>E&&post('ajustes',{reconocer:!E.reconocer});
+$('#alta').onsubmit=async e=>{e.preventDefault();if(await post('persona',{accion:'registrar',id:$('#altaId').value,nombre:$('#altaNom').value,consentimiento:$('#altaOk').checked}))$('#alta').reset()};
+$('#epis').onclick=e=>{const k=e.target.dataset.e;if(k&&E)post('ajustes',{exigido:E.exigido.includes(k)?E.exigido.filter(x=>x!=k):[...E.exigido,k]})};
+const marca=x=>{marcando=x;$('#escena').classList.toggle('zona',x);if(E)pinta(E)};
+$('#zona').onclick=()=>marcando?marca(false):E.zona?post('ajustes',{zona:null}):marca(true);
+{const s=$('#escena'),P=e=>{const r=s.getBoundingClientRect();return[cl((e.clientX-r.left)/r.width),cl((e.clientY-r.top)/r.height)]},Z=(a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];
+ s.onpointerdown=e=>{if(!marcando)return;e.preventDefault();s.setPointerCapture(e.pointerId);dibuja=P(e);$('#rect').hidden=false;caja(Z(dibuja,dibuja))};
+ s.onpointermove=e=>{if(dibuja)caja(Z(dibuja,P(e)))};
+ s.onpointerup=e=>{if(!dibuja)return;const z=Z(dibuja,P(e));dibuja=null;marca(false);post('ajustes',{zona:z})};s.onpointercancel=()=>{dibuja=null;marca(false)}}
+const META=20;
+async function modelo(){try{const m=await(await fetch('/api/modelo')).json(),c=m.clips.caida,n=m.clips.normal,u=m.historial.at(-1);
+ $('#nc').innerHTML=`${c}<small> de ${META} mínimo</small>`;$('#nn').innerHTML=`${n}<small> de ${META} mínimo</small>`;$('#bc').style.transform=`scaleX(${cl(c/META)})`;$('#bn').style.transform=`scaleX(${cl(n/META)})`;
+ const t=m.prueba,pc=x=>es(x*100,0)+' %';
+ if(t){$('#mt').textContent=`Detecta ${t.detectadas} de ${t.caidas} caídas que nunca había visto`;$('#verdad').textContent=`Aprendió con ${m.publicos.caida} caídas reales de conjuntos públicos y lo examinamos con otros ${t.caidas+t.normales} vídeos. Dio ${t.falsas} ${t.falsas==1?'falsa alarma':'falsas alarmas'} en ${t.normales} vídeos sin caída. Tus propias grabaciones lo adaptan a tu cámara y tu sala.`}
+ else if(u)$('#verdad').textContent=`Nota F1 de ${es(+u.f1)} en validación. Falta examinarlo con vídeos nuevos.`;
+ $$('#epis button').forEach(b=>b.disabled=!m.hay.epi);$$('#extras button').forEach(b=>b.disabled=!m.hay[{fuego:'fuego',carretilla:'epi',movil:'objetos'}[b.dataset.x]]);if(!m.hay.epi)$('#epiN').textContent='El modelo de protección todavía se está entrenando.';
+ const ir=t&&t.grupos&&t.grupos.infrarrojo;if(ir)$('#irR').textContent=`Con ${ir.caidas+ir.normales} vídeos nocturnos reales detectó ${ir.detectadas} de ${ir.caidas} caídas y dio ${ir.falsas} ${ir.falsas==1?'falsa alarma':'falsas alarmas'}. Falta probarlo con tu cámara.`;
+ if(m.fuego){const c=m.fuego.clases;$('#fuR').textContent=`Vigila toda la imagen. En fotos nuevas encuentra el ${pc(c.fuego.recall)} de los fuegos y el ${pc(c.humo.recall)} del humo. No sustituye a un detector de incendios.`}
+ if(m.epi){const c=m.epi.clases;$('#epiR').textContent=`Un segundo modelo, entrenado con fotos de obra, comprueba el equipo que tú marques. En fotos nuevas encuentra el ${pc(c.no_helmet.recall)} de las personas sin casco y el ${pc(c.no_vest.recall)} sin chaleco.`}
+ $('#entrenar').disabled=m.entrenando;$('#entrenar').textContent=m.entrenando?'Entrenando…':'Entrenar ahora';if(m.entrenando)setTimeout(modelo,5000)}catch{}}
+$('#entrenar').onclick=async()=>{$('#entrenar').disabled=true;if(!await post('entrenar'))$('#entN').textContent=$('#error').textContent;modelo()};
+if(location.protocol.startsWith('http')){modelo();const ev=new EventSource('/api/eventos');ev.onmessage=m=>pinta(JSON.parse(m.data));
+ ev.onerror=()=>{conVideo=false;$('#video').hidden=true;$('#video').removeAttribute('src');$('#vacio').hidden=false;$('#on').hidden=false;$('#on').disabled=true;$('#off').hidden=true;$('#zona').disabled=true;$('#info').textContent='';$('#vacioT').replaceChildren(el('strong','','Servidor desconectado'),'En la carpeta del proyecto ejecuta ',el('code','','.venv/bin/python servidor.py'))}}
+</script>
+</body></html>
