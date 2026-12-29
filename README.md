@@ -39,3 +39,13 @@ Videos, clips, logs and face data are not in the repository. Ultralytics downloa
 | CAUCAFall and GMDCSA-24 | Public fall datasets |
 | Construction-PPE (Ultralytics) | CC BY 4.0 |
 | Ultralytics YOLO | AGPL-3.0 |
+
+## Author and license
+
+Copyright (C) 2026 Khalid El Khiraoui
+
+This project is released under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). You may use, modify and share it, but shared or online versions must offer their source code under the same license.
+
+Additional term under section 7(b) of the license: copies and modified versions must keep this notice and name Khalid El Khiraoui as the original author.
+
+Third-party data, models and software keep their own licenses, listed above.
