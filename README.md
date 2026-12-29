@@ -1,41 +1,41 @@
-# Detección de caídas y riesgos laborales
+# Fall Detection with a Camera and with a Motion Sensor
 
-Web y detector que avisan cuando una persona se cae, con una cámara normal o infrarroja.
-YOLO26n-pose extrae el esqueleto de cada persona y una red GRU decide si los últimos
-2 segundos de movimiento son una caída. También vigila posturas de riesgo, zonas
-restringidas y equipo de protección.
+**Status: early stage, work in progress.** The goal is to detect falls in two different ways:
 
-## Arrancar la web
+| Approach | How it works | Status |
+|---|---|---|
+| Camera | A computer analyses the movement of each person in the video | First working version, in this repository |
+| Wearable | An ESP32 with an MPU6050 motion sensor, worn on the body | Just started, in [tfg-fall-detection-esp32](https://github.com/i32elel/tfg-fall-detection-esp32) |
 
-```bash
+## Camera version
+
+A local web app that gives an alert when a person falls, using a normal or infrared camera. YOLO26n-pose extracts the skeleton of each person, and a small GRU neural network decides whether the last 2 seconds of movement are a fall. It also watches for risky postures, restricted areas and missing protective equipment.
+
+### First results
+
+On 21 test videos that were not used for training, it detected 8 of 9 falls and gave 3 false alarms in 12 normal videos. This is a small sample. It is not a certified medical or safety device.
+
+### Run it
+
+```
 python3 -m venv .venv
 .venv/bin/pip install ultralytics lap
 .venv/bin/python servidor.py
 ```
 
-Abre http://127.0.0.1:8765. El servidor solo escucha en tu ordenador y la cámara no se
-enciende hasta que lo pides. La web necesita `servidor.py`: no funciona completa en
-GitHub Pages.
+Then open http://127.0.0.1:8765. The server only listens on your own computer, and the camera stays off until you turn it on.
 
-## Resultados
+The full guide (training, importing data, using another camera) is in Spanish: [LEEME.md](LEEME.md)
 
-En 21 vídeos de prueba que no se usan para entrenar: 8 de 9 caídas detectadas y 3 falsas
-alarmas en 12 vídeos normales. Es una muestra pequeña; no es un dispositivo médico ni de
-seguridad certificado.
+## What is not included
 
-## Qué no está en el repositorio
+Videos, clips, logs and face data are not in the repository. Ultralytics downloads the base YOLO models on first use. The face models are optional: download `face_detection_yunet_2023mar.onnx` and `face_recognition_sface_2021dec.onnx` from OpenCV Zoo and put them in `models/`.
 
-- Los vídeos, clips, registros y datos de caras (`data/`, `logs/`).
-- Los modelos YOLO base: Ultralytics los descarga la primera vez.
-- Los modelos de cara, opcionales. Descarga `face_detection_yunet_2023mar.onnx` y
-  `face_recognition_sface_2021dec.onnx` de [OpenCV Zoo](https://github.com/opencv/opencv_zoo)
-  y ponlos en `models/`.
+## Third-party data and software
 
-La guía completa (entrenar, importar datos, usar otra cámara) está en [LEEME.md](LEEME.md).
-
-## Datos y software de terceros
-
-- UR Fall Detection (CC BY-NC-SA 4.0, uso no comercial). Kwolek y Kepski, 2014.
-- CAUCAFall y GMDCSA-24.
-- Construction-PPE, de Ultralytics (CC BY 4.0).
-- Ultralytics YOLO (AGPL-3.0).
+| Resource | License or source |
+|---|---|
+| UR Fall Detection | CC BY-NC-SA 4.0, non-commercial use. Kwolek and Kepski, 2014 |
+| CAUCAFall and GMDCSA-24 | Public fall datasets |
+| Construction-PPE (Ultralytics) | CC BY 4.0 |
+| Ultralytics YOLO | AGPL-3.0 |
