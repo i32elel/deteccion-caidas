@@ -25,7 +25,7 @@ python3 -m venv .venv
 
 Then open http://127.0.0.1:8765. The server only listens on your own computer, and the camera stays off until you turn it on.
 
-The full guide (training, importing data, using another camera) is in Spanish: [LEEME.md](LEEME.md)
+User guide in English: [GUIDE.md](GUIDE.md). Longer version in Spanish: [LEEME.md](LEEME.md)
 
 ## What is not included
 
